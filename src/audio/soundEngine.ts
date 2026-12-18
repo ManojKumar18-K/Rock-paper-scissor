@@ -27,6 +27,8 @@ export const SOUND_SLOTS: SoundSlotInfo[] = [
   { key: 'select', label: 'Button / Lock-in', description: 'Played on UI selection' },
 ];
 
+const SOUND_BASE = `${import.meta.env.BASE_URL}sounds/`;
+
 const DB_NAME = 'desk-clash-sounds-v1';
 const STORE_NAME = 'custom-audio';
 
@@ -62,17 +64,17 @@ class SoundEngine {
   private bgmVolume = 0.35;
   private customUrls = new Map<StoredAudioKey, { url: string; name: string }>();
   private defaultUrls: Record<SoundKey, string> = {
-    cut: '/sounds/cut.wav',
-    wrap: '/sounds/wrap.wav',
-    smash: '/sounds/smash.wav',
-    drop: '/sounds/drop.wav',
-    point: '/sounds/point.wav',
-    victory: '/sounds/victory.wav',
-    tie: '/sounds/tie.wav',
-    select: '/sounds/select.wav',
+    cut: `${SOUND_BASE}cut.wav`,
+    wrap: `${SOUND_BASE}wrap.wav`,
+    smash: `${SOUND_BASE}smash.wav`,
+    drop: `${SOUND_BASE}drop.wav`,
+    point: `${SOUND_BASE}point.wav`,
+    victory: `${SOUND_BASE}victory.wav`,
+    tie: `${SOUND_BASE}tie.wav`,
+    select: `${SOUND_BASE}select.wav`,
   };
 
-  private defaultBgmUrl: string | null = '/sounds/bgm.wav';
+  private defaultBgmUrl: string | null = `${SOUND_BASE}bgm.wav`;
   private defaultBgmName: string | null = 'bgm.wav (default)';
   private bgmAudio: HTMLAudioElement | null = null;
   private bgmUserPaused = false;
@@ -96,7 +98,7 @@ class SoundEngine {
     const keys = Object.keys(this.defaultUrls) as SoundKey[];
     await Promise.all(
       keys.map(async (key) => {
-        const mp3Url = `/sounds/${key}.mp3`;
+        const mp3Url = `${SOUND_BASE}${key}.mp3`;
         try {
           const res = await fetch(mp3Url, { method: 'HEAD' });
           const ctype = res.headers.get('content-type') || '';
@@ -111,7 +113,7 @@ class SoundEngine {
 
     // Check common background MP3 filenames in /public/sounds/
     for (const candidate of ['bgm.mp3', 'background.mp3', 'music.mp3']) {
-      const url = `/sounds/${candidate}`;
+      const url = `${SOUND_BASE}${candidate}`;
       try {
         const res = await fetch(url, { method: 'HEAD' });
         const ctype = res.headers.get('content-type') || '';
