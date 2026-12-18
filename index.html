@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Desk Clash 3D — Stone · Paper · Scissor</title>
+  </head>
+  <body data-theme="christmas">
+    <div id="app">
+      <!-- Three.js 3D Viewport -->
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Flying Point Burst Layer -->
+      <div id="fx-layer" aria-hidden="true"></div>
+
+      <!-- Top HUD Stack: Control Bar + Scoreboard -->
+      <div class="top-hud">
+        <header class="top-bar">
+          <div class="brand">
+            <span class="brand-badge">3D</span>
+            <div class="brand-text">
+              <h1>Desk Clash</h1>
+              <span class="subtitle">Stone · Paper · Scissor</span>
+            </div>
+          </div>
+
+          <div class="controls-cluster">
+            <!-- Mode Switch -->
+            <div class="segmented" role="group" aria-label="Game Mode">
+              <button id="mode-pvc" class="seg-btn active" data-mode="pvc" title="Person vs Computer">
+                👤 vs 🤖 CPU
+              </button>
+              <button id="mode-pvp" class="seg-btn" data-mode="pvp" title="Person vs Person (Local)">
+                👤 vs 👤 2P
+              </button>
+            </div>
+
+            <!-- Points to Win -->
+            <div class="target-control" title="Points required to win the match">
+              <label for="target-points">First to</label>
+              <div class="stepper">
+                <button id="target-dec" class="step-btn" aria-label="Decrease target points">−</button>
+                <input id="target-points" type="number" min="1" max="99" value="5" />
+                <button id="target-inc" class="step-btn" aria-label="Increase target points">+</button>
+              </div>
+              <span class="pts-label">pts</span>
+            </div>
+
+            <!-- Desk Theme Switcher -->
+            <div class="segmented theme-switcher" role="group" aria-label="Desk Theme">
+              <button class="seg-btn theme-btn active" data-theme="christmas" title="Christmas Office">
+                🎄 Xmas
+              </button>
+              <button class="seg-btn theme-btn" data-theme="classic" title="Classic Wood Desk">
+                🪵 Office
+              </button>
+              <button class="seg-btn theme-btn" data-theme="night" title="Night Studio Desk">
+                🌙 Night
+              </button>
+            </div>
+
+            <!-- Sound, Background Music, Custom Audio & Reset -->
+            <button id="btn-sound" class="icon-btn" aria-label="Toggle Sound" title="Sound On/Off">
+              🔊
+            </button>
+            <button id="btn-bgm" class="icon-btn" aria-label="Toggle Background Music" title="Background Music Play/Pause">
+              🎶
+            </button>
+            <button id="btn-sounds-modal" class="seg-btn sounds-btn" title="Upload or test custom MP3 sound files">
+              🎵 Sounds
+            </button>
+            <button id="btn-reset" class="icon-btn" aria-label="Reset Match" title="Reset Match">
+              ↺
+            </button>
+          </div>
+        </header>
+
+        <!-- Scoreboard HUD -->
+        <section class="scoreboard" aria-live="polite">
+          <div id="p1-card" class="score-card left">
+            <div class="player-meta">
+              <span id="p1-name" class="player-name">YOU</span>
+              <span id="p1-status" class="player-status">Choose a weapon</span>
+            </div>
+            <div class="score-right">
+              <div class="score-value" id="p1-score">0</div>
+              <div class="score-target">/ <span class="target-display">5</span></div>
+            </div>
+            <div class="progress-track">
+              <div id="p1-progress" class="progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="round-pill">
+            <div id="round-label" class="round-num">ROUND 1</div>
+            <div id="clash-banner" class="clash-banner">READY</div>
+          </div>
+
+          <div id="p2-card" class="score-card right">
+            <div class="player-meta">
+              <span id="p2-name" class="player-name">COMPUTER</span>
+              <span id="p2-status" class="player-status">Waiting...</span>
+            </div>
+            <div class="score-right">
+              <div class="score-value" id="p2-score">0</div>
+              <div class="score-target">/ <span class="target-display">5</span></div>
+            </div>
+            <div class="progress-track">
+              <div id="p2-progress" class="progress-fill"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Center Result / Action Toast -->
+      <div id="outcome-toast" class="outcome-toast hidden">
+        <div id="outcome-title" class="outcome-title">SCISSOR CUTS PAPER!</div>
+        <div id="outcome-sub" class="outcome-sub">+1 Point to Player 1</div>
+      </div>
+
+      <!-- Bottom Selection Dock -->
+      <footer class="bottom-dock">
+        <!-- PvC or Active Click Picker -->
+        <div id="picker-prompt" class="picker-prompt">
+          <span id="prompt-text">Pick your move for Round 1</span>
+          <span id="prompt-keys" class="key-hint">Keys: 1 Stone · 2 Paper · 3 Scissor</span>
+        </div>
+
+        <div id="single-picker" class="choice-row">
+          <button class="choice-btn" data-choice="stone">
+            <span class="choice-icon">🪨</span>
+            <span class="choice-name">Stone</span>
+            <span class="choice-meta">Smashes Scissor · Key 1</span>
+          </button>
+          <button class="choice-btn" data-choice="paper">
+            <span class="choice-icon">📄</span>
+            <span class="choice-name">Paper</span>
+            <span class="choice-meta">Wraps Stone · Key 2</span>
+          </button>
+          <button class="choice-btn" data-choice="scissor">
+            <span class="choice-icon">✂️</span>
+            <span class="choice-name">Scissor</span>
+            <span class="choice-meta">Cuts Paper · Key 3</span>
+          </button>
+        </div>
+
+        <!-- PvP Simultaneous / Secret Dual Panel -->
+        <div id="pvp-dual-panel" class="pvp-panel hidden">
+          <div class="pvp-side p1-side">
+            <div class="pvp-side-header">
+              <span>Player 1</span>
+              <span id="p1-lock-badge" class="lock-badge">Pick (A / S / D)</span>
+            </div>
+            <div class="pvp-btns">
+              <button class="mini-choice" data-player="1" data-choice="stone">🪨 Stone <kbd>A</kbd></button>
+              <button class="mini-choice" data-player="1" data-choice="paper">📄 Paper <kbd>S</kbd></button>
+              <button class="mini-choice" data-player="1" data-choice="scissor">✂️ Scissor <kbd>D</kbd></button>
+            </div>
+          </div>
+
+          <div class="pvp-divider">VS</div>
+
+          <div class="pvp-side p2-side">
+            <div class="pvp-side-header">
+              <span>Player 2</span>
+              <span id="p2-lock-badge" class="lock-badge">Pick (J / K / L)</span>
+            </div>
+            <div class="pvp-btns">
+              <button class="mini-choice" data-player="2" data-choice="stone">🪨 Stone <kbd>J</kbd></button>
+              <button class="mini-choice" data-player="2" data-choice="paper">📄 Paper <kbd>K</kbd></button>
+              <button class="mini-choice" data-player="2" data-choice="scissor">✂️ Scissor <kbd>L</kbd></button>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      <!-- Custom Sound Effects Modal -->
+      <div id="sounds-modal" class="winner-modal hidden" role="dialog" aria-modal="true" aria-label="Sound Effects Settings">
+        <div class="sounds-card">
+          <div class="sounds-header">
+            <div>
+              <h2>🎵 Sound Effects</h2>
+              <p class="sounds-sub">Preview sounds or upload your own MP3 / WAV / OGG files</p>
+            </div>
+            <button id="btn-close-sounds" class="icon-btn" aria-label="Close Sound Settings">✕</button>
+          </div>
+
+          <div class="volume-row">
+            <label for="volume-slider">SFX Volume</label>
+            <input id="volume-slider" type="range" min="0" max="100" value="90" />
+            <span id="volume-pct">90%</span>
+          </div>
+
+          <!-- Dedicated Background Music MP3 Slot -->
+          <div class="bgm-box">
+            <div class="bgm-top">
+              <div class="sound-slot-info">
+                <div class="sound-slot-title">🎶 Background Music (Loops during game)</div>
+                <div id="bgm-file-label" class="sound-slot-file">No background MP3 added yet (or place public/sounds/bgm.mp3)</div>
+              </div>
+              <div class="sound-slot-actions">
+                <button id="btn-bgm-play" class="slot-btn" type="button">▶ Play</button>
+                <button id="btn-bgm-choose" class="slot-btn upload" type="button">Choose MP3</button>
+                <button id="btn-bgm-clear" class="slot-btn hidden" type="button" title="Remove background music">↺</button>
+                <input id="input-bgm-file" type="file" accept="audio/*,.mp3" hidden />
+              </div>
+            </div>
+            <div class="bgm-vol-row">
+              <label for="bgm-volume-slider">Music Vol</label>
+              <input id="bgm-volume-slider" type="range" min="0" max="100" value="35" />
+              <span id="bgm-volume-pct">35%</span>
+            </div>
+          </div>
+
+          <div id="mp3-dropzone" class="mp3-dropzone">
+            <span>Drop your <b>.mp3</b> files here or</span>
+            <button id="btn-bulk-mp3" class="slot-btn upload" type="button">Select Multiple MP3s</button>
+            <input id="input-bulk-mp3" type="file" accept="audio/*,.mp3" multiple hidden />
+          </div>
+
+          <div id="sound-slots-list" class="sound-slots-list"></div>
+
+          <div class="sounds-footer">
+            <span class="sounds-tip">Or drop <code>cut.mp3</code>, <code>wrap.mp3</code>, <code>smash.mp3</code>... into <code>public/sounds/</code></span>
+            <button id="btn-reset-sounds" class="seg-btn">Reset All Defaults</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Match Winner Modal -->
+      <div id="winner-modal" class="winner-modal hidden" role="dialog" aria-modal="true">
+        <div class="winner-card">
+          <div id="winner-emoji" class="winner-emoji">🏆</div>
+          <h2 id="winner-heading">PLAYER 1 WINS!</h2>
+          <p id="winner-summary">Final Score: 5 – 2</p>
+          <div class="winner-actions">
+            <button id="btn-play-again" class="primary-btn">Play Again</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
